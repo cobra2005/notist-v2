@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------
+// ENUMS
+// ---------------------------------------------
+
+enum NoteType {
+  TEXT
+  LIST
+}
+
+// ---------------------------------------------
+// MODELS
+// ---------------------------------------------
+
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  email     String?  @unique
+  name      String?
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ownedNotes Note[]  @relation("NoteOwner")
+  labels     Label[]
+}
+
+model Note {
+  id      String   @id @default(uuid())
+  title   String?
+  content Json? // Lưu trữ Text Content hoặc Array of List Items
+  type    NoteType @default(TEXT)
+
+  // Trạng thái Note
+  isPinned   Boolean @default(false)
+  isArchived Boolean @default(false)
+  isDeleted  Boolean @default(false) // Phục vụ Trash/Bin
+  color      String? // Màu nền giống Google Keep
+
+  reminderAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Quan hệ
+  ownerId String
+  owner   User        @relation("NoteOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  labels  NoteLabel[]
+}
+
+model Label {
+  id        String   @id @default(uuid())
+  name      String
+  userId    String
+  createdAt DateTime @default(now())
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notes NoteLabel[]
+
+  @@unique([name, userId]) // Đảm bảo 1 user không tạo 2 label trùng tên
+}
+
+model NoteLabel {
+  noteId  String
+  labelId String
+
+  note  Note  @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  label Label @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, labelId])
+}
